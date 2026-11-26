@@ -73,6 +73,16 @@ input[type=range]{width:140px}
   <!-- TRYB TWORZENIA -->
   <section id="creator">
     <div class="card">
+      <strong>Masz link? Wklej go tutaj</strong>
+      <p class="note" style="margin:2px 0 8px">Działa nawet z bardzo długimi linkami, których przeglądarka (np. Opera GX) nie chce otworzyć z paska adresu.</p>
+      <div class="row" style="flex-wrap:nowrap">
+        <input id="pasteLink" class="link" style="max-height:none;font-size:14px;flex:1;min-width:0" placeholder="https://…/biala-przestrzen/#…" autocomplete="off" spellcheck="false">
+        <button class="btn" id="pasteOpen">Otwórz</button>
+      </div>
+      <p class="note bad" id="pasteErr" hidden></p>
+    </div>
+
+    <div class="card">
       <div class="tabs" role="tablist">
         <button class="tab" role="tab" aria-selected="true" data-tab="text">Tekst / kod</button>
         <button class="tab" role="tab" aria-selected="false" data-tab="file">Plik</button>
@@ -331,6 +341,24 @@ input[type=range]{width:140px}
       $('vDownload').onclick = null;
     }
   }
+  // wklejanie linku bez paska adresu
+  function openPasted(){
+    const raw = $('pasteLink').value.replace(/\s+/g, '');
+    const err = $('pasteErr');
+    const code = raw.includes('#') ? raw.slice(raw.indexOf('#') + 1) : raw;
+    if (!/^[0-9][A-Za-z0-9_-]+$/.test(code)){
+      err.hidden = false;
+      err.textContent = raw ? 'To nie wygląda na link z Białej Przestrzeni. Upewnij się, że skopiowałeś go w całości.' : 'Najpierw wklej link.';
+      return;
+    }
+    err.hidden = true;
+    $('pasteLink').value = '';
+    location.hash = code;
+  }
+  $('pasteOpen').onclick = openPasted;
+  $('pasteLink').addEventListener('keydown', e => { if (e.key === 'Enter') openPasted(); });
+  $('pasteLink').addEventListener('paste', () => setTimeout(openPasted, 0));
+
   $('vNew').onclick = () => { history.pushState(null, '', baseUrl()); showViewer(); };
   window.addEventListener('hashchange', showViewer);
   window.addEventListener('popstate', showViewer);
