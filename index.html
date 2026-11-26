@@ -112,16 +112,17 @@ input[type=range]{width:140px}
     <details class="card how">
       <summary><strong>Jak to działa</strong></summary>
       <ol>
-        <li>Plik jest pakowany razem z nazwą i typem, a potem kompresowany. Aplikacja próbuje kilku metod (deflate, gzip, Brotli, jeśli przeglądarka go ma) i bierze najmniejszy wynik.</li>
+        <li>Plik jest pakowany razem z nazwą i typem, a potem kompresowany metodą deflate na najwyższym poziomie. Działa to w każdej przeglądarce.</li>
         <li>Wynik zamienia się w tekst (base64url) i trafia do adresu za znakiem <code>#</code>.</li>
         <li>Przeglądarka <em>nigdy</em> nie wysyła części za <code>#</code> do serwera. Strona to tylko pusty czytnik, a plik istnieje wyłącznie w linku.</li>
-        <li>Obrazy można dodatkowo przekodować do WebP z niższą jakością, co zwykle zmniejsza je wielokrotnie.</li>
+        <li>Obrazy można dodatkowo przekodować do WebP (w Safari do JPEG) z niższą jakością, co zwykle zmniejsza je wielokrotnie.</li>
         <li>Limit: do około 2 MB linku w Chrome/Edge. Komunikatory często przycinają długie linki, więc najlepiej sprawdza się to dla tekstu, kodu i małych obrazków.</li>
       </ol>
     </details>
   </section>
 </main>
 
+<script src="https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js"></script>
 <script>
 (() => {
   const $ = id => document.getElementById(id);
@@ -129,32 +130,29 @@ input[type=range]{width:140px}
   const LINK_WARN = 32000, LINK_MAX = 2000000;
 
   // ---------- kompresja ----------
-  // Kod metody (pierwszy znak w #): 0 = brak, 1 = deflate-raw, 2 = gzip, 3 = brotli
-  const METHODS = [
-    { code: '1', fmt: 'deflate-raw' },
-    { code: '2', fmt: 'gzip' },
-    { code: '3', fmt: 'brotli' },
-  ];
-  function supported(fmt){ try { new CompressionStream(fmt); return true; } catch { return false; } }
-  function supportedD(fmt){ try { new DecompressionStream(fmt); return true; } catch { return false; } }
+  // Kod metody (pierwszy znak w #): 0 = brak, 1 = deflate-raw, 2 = gzip.
+  // Kompresja idzie przez bibliotekę fflate (czysty JavaScript), więc działa w każdej
+  // przeglądarce. Wbudowany CompressionStream jest tylko zapasem, gdyby biblioteka się nie wczytała.
+  const FMT = { '1': 'deflate-raw', '2': 'gzip' };
+  const lib = () => window.fflate;
+  function nativeOk(fmt){ try { new DecompressionStream(fmt); new CompressionStream(fmt); return true; } catch { return false; } }
   async function pipe(u8, stream){
     return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(stream)).arrayBuffer());
   }
   async function compressBest(u8){
-    let best = { code: '0', data: u8 };
-    for (const m of METHODS){
-      if (!supported(m.fmt)) continue;
-      const d = await pipe(u8, new CompressionStream(m.fmt));
-      if (d.length < best.data.length) best = { code: m.code, data: d };
-    }
+    let best = { code: '0', data: u8 }, d = null;
+    if (lib()) d = lib().deflateSync(u8, { level: 9, mem: 12 });
+    else if (nativeOk('deflate-raw')) d = await pipe(u8, new CompressionStream('deflate-raw'));
+    if (d && d.length < best.data.length) best = { code: '1', data: d };
     return best;
   }
   async function decompress(code, u8){
     if (code === '0') return u8;
-    const m = METHODS.find(x => x.code === code);
-    if (!m) throw new Error('Nieznana metoda kompresji: ' + code);
-    if (!supportedD(m.fmt)) throw new Error('Ta przeglądarka nie obsługuje formatu ' + m.fmt + '. Spróbuj w Chrome lub Edge.');
-    return pipe(u8, new DecompressionStream(m.fmt));
+    const fmt = FMT[code];
+    if (!fmt) throw new Error('Nieznana metoda kompresji: ' + code);
+    if (lib()) return code === '1' ? lib().inflateSync(u8) : lib().gunzipSync(u8);
+    if (nativeOk(fmt)) return pipe(u8, new DecompressionStream(fmt));
+    throw new Error('Nie udało się wczytać biblioteki kompresji. Sprawdź internet i odśwież stronę.');
   }
 
   // ---------- base64url ----------
@@ -197,7 +195,7 @@ input[type=range]{width:140px}
 
   const fmtB = n => n < 1024 ? n + ' B' : n < 1048576 ? (n/1024).toFixed(1) + ' KB' : (n/1048576).toFixed(2) + ' MB';
   const baseUrl = () => location.href.split('#')[0];
-  const METHOD_NAME = { '0': 'bez kompresji', '1': 'deflate', '2': 'gzip', '3': 'Brotli' };
+  const METHOD_NAME = { '0': 'bez kompresji', '1': 'deflate', '2': 'gzip' };
 
   // ---------- TWORZENIE ----------
   let currentLink = '', job = 0;
@@ -261,7 +259,9 @@ input[type=range]{width:140px}
     if (maxSide && Math.max(w, h) > maxSide){ const s = maxSide / Math.max(w, h); w = Math.round(w * s); h = Math.round(h * s); }
     const c = document.createElement('canvas'); c.width = w; c.height = h;
     c.getContext('2d').drawImage(bmp, 0, 0, w, h);
-    const blob = await new Promise(r => c.toBlob(r, 'image/webp', q / 100));
+    // Safari nie zapisuje WebP (zwraca PNG), więc wtedy używamy JPEG.
+    let blob = await new Promise(r => c.toBlob(r, 'image/webp', q / 100));
+    if (!blob || blob.type !== 'image/webp') blob = await new Promise(r => c.toBlob(r, 'image/jpeg', q / 100));
     return blob;
   }
   async function processFile(){
@@ -270,7 +270,7 @@ input[type=range]{width:140px}
     if (RECODABLE.test(f.type) && $('imgRecode').checked){
       try {
         const b = await recodeImage(f, +$('imgQ').value, +$('imgMax').value);
-        if (b && b.size < f.size){ blob = b; type = 'image/webp'; name = f.name.replace(/\.[^.]+$/, '') + '.webp'; }
+        if (b && b.size < f.size){ blob = b; type = b.type; name = f.name.replace(/\.[^.]+$/, '') + (b.type === 'image/webp' ? '.webp' : '.jpg'); }
       } catch {}
     }
     const data = new Uint8Array(await blob.arrayBuffer());
@@ -287,8 +287,16 @@ input[type=range]{width:140px}
   });
 
   $('copy').onclick = async () => {
-    try { await navigator.clipboard.writeText(currentLink); $('copy').textContent = 'Skopiowano ✓'; }
-    catch { $('copy').textContent = 'Nie udało się skopiować'; }
+    let ok = false;
+    try { await navigator.clipboard.writeText(currentLink); ok = true; } catch {}
+    if (!ok){
+      // zapas dla przeglądarek bez Clipboard API
+      const t = document.createElement('textarea'); t.value = currentLink; t.style.position = 'fixed'; t.style.opacity = '0';
+      document.body.appendChild(t); t.select();
+      try { ok = document.execCommand('copy'); } catch {}
+      t.remove();
+    }
+    $('copy').textContent = ok ? 'Skopiowano ✓' : 'Zaznacz link i skopiuj ręcznie';
     setTimeout(() => $('copy').textContent = 'Kopiuj link', 1500);
   };
   $('open').onclick = () => window.open(currentLink, '_blank', 'noopener');
