@@ -29,23 +29,37 @@ h1{font-size:28px;margin:0 0 4px;letter-spacing:-.02em}
 .tab{border:1px solid var(--line);background:transparent;color:var(--ink);padding:7px 14px;border-radius:999px;cursor:pointer;font:inherit}
 .tab[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 textarea{width:100%;min-height:200px;resize:vertical;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:12px;font:14px/1.5 ui-monospace,Consolas,monospace}
+textarea.small{min-height:70px;font-size:12px}
 .drop{border:2px dashed var(--line);border-radius:12px;padding:36px 16px;text-align:center;color:var(--muted);cursor:pointer;transition:.15s}
 .drop.over{border-color:var(--accent);color:var(--ink)}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .btn{background:var(--accent);color:var(--accent-ink);border:0;border-radius:10px;padding:9px 16px;font:inherit;font-weight:600;cursor:pointer}
 .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.sm{padding:5px 10px;font-size:13px}
 .btn:disabled{opacity:.45;cursor:default}
 .link{width:100%;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;font:12px/1.4 ui-monospace,Consolas,monospace;word-break:break-all;max-height:110px;overflow:auto}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:12px 0}
 .stat{border:1px solid var(--line);border-radius:10px;padding:8px 10px}
 .stat b{display:block;font-size:17px}
 .stat span{color:var(--muted);font-size:12px}
 .note{font-size:13px;color:var(--muted)}
 .ok{color:var(--ok)} .warn{color:var(--warn)} .bad{color:var(--bad)}
+p.ok,p.warn,p.bad{font-size:13px}
 label.opt{display:flex;gap:8px;align-items:center;font-size:14px}
 input[type=range]{width:140px}
+label.opt{flex-wrap:wrap;max-width:100%}
+select{max-width:100%;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:4px 6px;font:inherit}
 .viewer img{max-width:100%;border-radius:10px;border:1px solid var(--line)}
 .viewer pre{white-space:pre-wrap;word-break:break-word;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;font:14px/1.5 ui-monospace,Consolas,monospace;max-height:60vh;overflow:auto}
+.parts{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:10px;margin:10px 0}
+.part{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 10px;border-bottom:1px solid var(--line);font-size:14px}
+.part:last-child{border-bottom:0}
+.part.done{color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}
+.chip{min-width:30px;text-align:center;padding:2px 7px;border-radius:7px;font-size:12px;border:1px solid var(--line);color:var(--muted)}
+.chip.have{background:var(--ok);border-color:var(--ok);color:var(--card)}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;background:var(--ok);width:0;transition:width .2s}
 [hidden]{display:none!important}
 .how{font-size:13px;color:var(--muted)}
 .how li{margin:4px 0}
@@ -55,6 +69,20 @@ input[type=range]{width:140px}
 <main>
   <h1>Biała Przestrzeń</h1>
   <p class="sub">Pliki, które nie należą do żadnego serwera. Cała zawartość żyje w samym linku.</p>
+
+  <!-- ZBIERANIE CZĘŚCI -->
+  <section id="collector" class="card" hidden>
+    <strong id="cTitle">Plik podzielony na części</strong>
+    <div class="bar"><i id="cBar"></i></div>
+    <p class="note" id="cInfo"></p>
+    <div class="chips" id="cChips"></div>
+    <textarea class="small" id="cPaste" placeholder="Wklej tutaj pozostałe linki (możesz wszystkie naraz)"></textarea>
+    <div class="row" style="margin-top:10px">
+      <button class="btn" id="cAdd">Dodaj części</button>
+      <button class="btn ghost" id="cClear">Zacznij od nowa</button>
+    </div>
+    <p class="note bad" id="cErr" hidden></p>
+  </section>
 
   <!-- TRYB ODCZYTU -->
   <section id="viewer" class="card viewer" hidden>
@@ -74,11 +102,9 @@ input[type=range]{width:140px}
   <section id="creator">
     <div class="card">
       <strong>Masz link? Wklej go tutaj</strong>
-      <p class="note" style="margin:2px 0 8px">Działa nawet z bardzo długimi linkami, których przeglądarka (np. Opera GX) nie chce otworzyć z paska adresu.</p>
-      <div class="row" style="flex-wrap:nowrap">
-        <input id="pasteLink" class="link" style="max-height:none;font-size:14px;flex:1;min-width:0" placeholder="https://…/biala-przestrzen/#…" autocomplete="off" spellcheck="false">
-        <button class="btn" id="pasteOpen">Otwórz</button>
-      </div>
+      <p class="note" style="margin:2px 0 8px">Jeden link albo wszystkie części naraz. Działa też z bardzo długimi linkami, których przeglądarka (np. Opera GX) nie chce otworzyć z paska adresu.</p>
+      <textarea class="small" id="pasteLink" placeholder="https://…/biala-przestrzen/#…" autocomplete="off" spellcheck="false"></textarea>
+      <div class="row" style="margin-top:8px"><button class="btn" id="pasteOpen">Otwórz</button></div>
       <p class="note bad" id="pasteErr" hidden></p>
     </div>
 
@@ -94,13 +120,24 @@ input[type=range]{width:140px}
       </div>
 
       <div id="tabFile" hidden>
-        <div class="drop" id="drop">Upuść plik tutaj albo <u>kliknij, żeby wybrać</u><br><span class="note" id="fPicked"></span></div>
+        <div class="drop" id="drop">Upuść plik tutaj albo <u>kliknij, żeby wybrać</u><br><span class="note">do 30 MB · duże pliki dzielą się na kilka linków</span><br><span class="note" id="fPicked"></span></div>
         <input type="file" id="fInput" hidden>
         <div class="row" id="imgOpts" style="margin-top:12px" hidden>
-          <label class="opt"><input type="checkbox" id="imgRecode" checked> Przekoduj obraz do WebP</label>
+          <label class="opt"><input type="checkbox" id="imgRecode" checked> Przekoduj obraz</label>
           <label class="opt">jakość <input type="range" id="imgQ" min="10" max="95" value="70"> <span id="imgQv">70</span></label>
-          <label class="opt">maks. bok <select id="imgMax"><option>480</option><option selected>800</option><option>1200</option><option value="0">oryginał</option></select></label>
+          <label class="opt">maks. bok <select id="imgMax"><option>480</option><option selected>800</option><option>1200</option><option>2000</option><option value="0">oryginał</option></select></label>
         </div>
+      </div>
+
+      <div class="row" style="margin-top:14px">
+        <label class="opt">Maks. długość jednego linku
+          <select id="partSize">
+            <option value="1900">1 900 zn. (Discord)</option>
+            <option value="30000" selected>30 000 zn. (Messenger, WhatsApp)</option>
+            <option value="200000">200 000 zn.</option>
+            <option value="1900000">1 900 000 zn. (tylko przez pole „Wklej”)</option>
+          </select>
+        </label>
       </div>
     </div>
 
@@ -109,24 +146,38 @@ input[type=range]{width:140px}
         <div class="stat"><b id="sOrig">–</b><span>oryginał</span></div>
         <div class="stat"><b id="sComp">–</b><span>po kompresji</span></div>
         <div class="stat"><b id="sLink">–</b><span>długość linku</span></div>
-        <div class="stat"><b id="sRatio">–</b><span>stopień kompresji</span></div>
+        <div class="stat"><b id="sParts">–</b><span>linków</span></div>
+        <div class="stat"><b id="sRatio">–</b><span>kompresja</span></div>
       </div>
-      <div class="link" id="link"></div>
       <p class="note" id="status"></p>
-      <div class="row">
-        <button class="btn" id="copy">Kopiuj link</button>
-        <button class="btn ghost" id="open">Otwórz link</button>
+
+      <div id="single">
+        <div class="link" id="link"></div>
+        <div class="row" style="margin-top:10px">
+          <button class="btn" id="copy">Kopiuj link</button>
+          <button class="btn ghost" id="open">Otwórz link</button>
+        </div>
+      </div>
+
+      <div id="multi" hidden>
+        <div class="row">
+          <button class="btn" id="copyAll">Kopiuj wszystkie linki</button>
+          <button class="btn ghost" id="saveAll">Zapisz listę jako .txt</button>
+        </div>
+        <p class="note" style="margin:8px 0 0">Wyślij odbiorcy wszystkie linki. Może je otwierać po kolei albo wkleić wszystkie naraz w pole „Masz link?”.</p>
+        <div class="parts" id="partList"></div>
       </div>
     </div>
 
     <details class="card how">
       <summary><strong>Jak to działa</strong></summary>
       <ol>
-        <li>Plik jest pakowany razem z nazwą i typem, a potem kompresowany metodą deflate na najwyższym poziomie. Działa to w każdej przeglądarce.</li>
+        <li>Plik jest pakowany razem z nazwą i typem, a potem kompresowany metodą deflate. Działa to w każdej przeglądarce.</li>
         <li>Wynik zamienia się w tekst (base64url) i trafia do adresu za znakiem <code>#</code>.</li>
         <li>Przeglądarka <em>nigdy</em> nie wysyła części za <code>#</code> do serwera. Strona to tylko pusty czytnik, a plik istnieje wyłącznie w linku.</li>
-        <li>Obrazy można dodatkowo przekodować do WebP (w Safari do JPEG) z niższą jakością, co zwykle zmniejsza je wielokrotnie.</li>
-        <li>Limit: do około 2 MB linku w Chrome/Edge. Komunikatory często przycinają długie linki, więc najlepiej sprawdza się to dla tekstu, kodu i małych obrazków.</li>
+        <li>Jeśli link wyszedłby dłuższy niż wybrany limit, plik dzieli się na kilka linków. Odbiorca zbiera wszystkie części, a strona sprawdza, czy złożony plik jest kompletny i nieuszkodzony.</li>
+        <li>Obrazy można przekodować do WebP (w Safari do JPEG) z niższą jakością, co zwykle zmniejsza je wielokrotnie.</li>
+        <li>Zdjęcia, filmy i pliki ZIP są już skompresowane, więc zajmą mniej więcej tyle linków, ile wynika z ich rozmiaru.</li>
       </ol>
     </details>
   </section>
@@ -137,7 +188,8 @@ input[type=range]{width:140px}
 (() => {
   const $ = id => document.getElementById(id);
   const enc = new TextEncoder(), dec = new TextDecoder();
-  const LINK_WARN = 32000, LINK_MAX = 2000000;
+  const MAX_INPUT = 30 * 1024 * 1024;
+  const LIST_SHOW = 300;
 
   // ---------- kompresja ----------
   // Kod metody (pierwszy znak w #): 0 = brak, 1 = deflate-raw, 2 = gzip.
@@ -151,7 +203,8 @@ input[type=range]{width:140px}
   }
   async function compressBest(u8){
     let best = { code: '0', data: u8 }, d = null;
-    if (lib()) d = lib().deflateSync(u8, { level: 9, mem: 12 });
+    const level = u8.length > 4 * 1024 * 1024 ? 6 : 9;
+    if (lib()) d = lib().deflateSync(u8, { level, mem: 12 });
     else if (nativeOk('deflate-raw')) d = await pipe(u8, new CompressionStream('deflate-raw'));
     if (d && d.length < best.data.length) best = { code: '1', data: d };
     return best;
@@ -167,9 +220,9 @@ input[type=range]{width:140px}
 
   // ---------- base64url ----------
   function toB64u(u8){
-    let s = '';
-    for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
-    return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    const parts = [];
+    for (let i = 0; i < u8.length; i += 0x8000) parts.push(String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)));
+    return btoa(parts.join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   }
   function fromB64u(s){
     s = s.replace(/-/g, '+').replace(/_/g, '/');
@@ -191,46 +244,126 @@ input[type=range]{width:140px}
     const len = (u8[0] << 8) | u8[1];
     return { meta: JSON.parse(dec.decode(u8.subarray(2, 2 + len))), data: u8.subarray(2 + len) };
   }
-
-  async function encodeToHash(meta, data){
+  async function encodePayload(meta, data){
     const raw = pack(meta, data);
     const best = await compressBest(raw);
-    return { hash: best.code + toB64u(best.data), raw: raw.length, comp: best.data.length, code: best.code };
+    return { payload: best.code + toB64u(best.data), raw: raw.length, comp: best.data.length, code: best.code };
   }
-  async function decodeHash(hash){
-    const code = hash[0];
-    const u8 = await decompress(code, fromB64u(hash.slice(1)));
-    return unpack(u8);
+  async function decodePayload(payload){
+    return unpack(await decompress(payload[0], fromB64u(payload.slice(1))));
+  }
+
+  // ---------- części ----------
+  // Link części: #P<id>.<numer>.<wszystkich>.<kawałek>
+  // id = skrót FNV-1a całego ładunku, więc służy też do sprawdzenia, czy złożony plik jest nieuszkodzony.
+  function fnv(str){
+    let h = 0x811c9dc5;
+    for (let i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+    return (h >>> 0).toString(16).padStart(8, '0');
+  }
+  function splitPayload(payload, maxLink){
+    const id = fnv(payload);
+    const base = baseUrl() + '#P' + id + '.';
+    // zapas na numery części
+    let n = 1, chunk;
+    for (let guess = 0; guess < 3; guess++){
+      const over = base.length + 2 * String(n).length + 2;
+      chunk = Math.max(200, maxLink - over);
+      n = Math.ceil(payload.length / chunk);
+    }
+    const links = [];
+    for (let i = 0; i < n; i++) links.push(base + (i + 1) + '.' + n + '.' + payload.slice(i * chunk, (i + 1) * chunk));
+    return links;
+  }
+  function parsePart(code){
+    const m = /^P([0-9a-f]{8})\.(\d+)\.(\d+)\.([A-Za-z0-9_-]+)$/.exec(code);
+    if (!m) return null;
+    const i = +m[2], n = +m[3];
+    if (!n || i < 1 || i > n) return null;
+    return { id: m[1], i, n, data: m[4] };
   }
 
   const fmtB = n => n < 1024 ? n + ' B' : n < 1048576 ? (n/1024).toFixed(1) + ' KB' : (n/1048576).toFixed(2) + ' MB';
+  const fmtN = n => n.toLocaleString('pl');
   const baseUrl = () => location.href.split('#')[0];
   const METHOD_NAME = { '0': 'bez kompresji', '1': 'deflate', '2': 'gzip' };
 
+  function saveText(text, name){
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+    a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+  async function copyText(text){
+    try { await navigator.clipboard.writeText(text); return true; } catch {}
+    const t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+    document.body.appendChild(t); t.select();
+    let ok = false; try { ok = document.execCommand('copy'); } catch {}
+    t.remove(); return ok;
+  }
+  function flash(btn, ok, label){
+    btn.textContent = ok ? 'Skopiowano ✓' : 'Nie udało się, zaznacz ręcznie';
+    setTimeout(() => btn.textContent = label, 1500);
+  }
+
   // ---------- TWORZENIE ----------
-  let currentLink = '', job = 0;
+  let currentLinks = [], lastEncoded = null, job = 0;
+
   async function publish(meta, data, origSize){
     const my = ++job;
-    const r = await encodeToHash(meta, data);
-    if (my !== job) return;
-    currentLink = baseUrl() + '#' + r.hash;
     $('out').hidden = false;
-    $('sOrig').textContent = fmtB(origSize);
-    $('sComp').textContent = fmtB(r.comp);
-    $('sLink').textContent = currentLink.length.toLocaleString('pl') + ' zn.';
-    $('sRatio').textContent = origSize ? Math.round((1 - r.comp / origSize) * 100) + '%' : '–';
-    $('link').textContent = currentLink.length > LINK_MAX ? '(link za długi do wyświetlenia)' : currentLink;
     const st = $('status');
-    if (currentLink.length > LINK_MAX){
-      st.className = 'note bad'; st.textContent = 'Link jest za długi (ponad 2 mln znaków), przeglądarka go nie otworzy. Zmniejsz plik albo jakość obrazu.';
-      $('copy').disabled = $('open').disabled = true;
+    st.className = 'note'; st.textContent = 'Kompresuję…';
+    $('single').hidden = $('multi').hidden = true;
+    ['sOrig', 'sComp', 'sLink', 'sParts', 'sRatio'].forEach(id => $(id).textContent = '–');
+    await new Promise(r => setTimeout(r, 20));
+    const r = await encodePayload(meta, data);
+    if (my !== job) return;
+    lastEncoded = { ...r, origSize, name: meta.n };
+    render();
+  }
+  function render(){
+    const r = lastEncoded; if (!r) return;
+    const max = +$('partSize').value;
+    const single = baseUrl() + '#' + r.payload;
+    currentLinks = single.length <= max ? [single] : splitPayload(r.payload, max);
+    const n = currentLinks.length;
+
+    $('sOrig').textContent = fmtB(r.origSize);
+    $('sComp').textContent = fmtB(r.comp);
+    $('sLink').textContent = fmtN(Math.max(...currentLinks.map(l => l.length))) + ' zn.';
+    $('sParts').textContent = fmtN(n);
+    $('sRatio').textContent = r.origSize ? Math.max(0, Math.round((1 - r.comp / r.origSize) * 100)) + '%' : '–';
+
+    const st = $('status');
+    $('single').hidden = n !== 1;
+    $('multi').hidden = n === 1;
+    if (n === 1){
+      $('link').textContent = single;
+      st.className = 'note ok';
+      st.textContent = 'Metoda: ' + METHOD_NAME[r.code] + '. Link gotowy, żaden serwer go nie przechowuje.';
     } else {
-      $('copy').disabled = $('open').disabled = false;
-      if (currentLink.length > LINK_WARN){ st.className = 'note warn'; st.textContent = 'Metoda: ' + METHOD_NAME[r.code] + '. Link działa w przeglądarce, ale komunikatory (Discord, Messenger) mogą go przyciąć.'; }
-      else { st.className = 'note ok'; st.textContent = 'Metoda: ' + METHOD_NAME[r.code] + '. Link gotowy, żaden serwer go nie przechowuje.'; }
+      st.className = n > 50 ? 'note warn' : 'note ok';
+      st.textContent = 'Plik jest za duży na jeden link, więc podzieliłem go na ' + fmtN(n) + ' części.' +
+        (n > 50 ? ' To sporo, łatwiej wybrać większy limit linku i wysłać odbiorcy plik .txt z listą albo wkleić wszystko naraz.' : '');
+      const list = $('partList'); list.textContent = '';
+      currentLinks.slice(0, LIST_SHOW).forEach((l, i) => {
+        const row = document.createElement('div'); row.className = 'part';
+        const label = document.createElement('span');
+        label.textContent = 'Część ' + (i + 1) + '/' + n + ' · ' + fmtN(l.length) + ' zn.';
+        const b = document.createElement('button'); b.className = 'btn ghost sm'; b.textContent = 'Kopiuj';
+        b.onclick = async () => { const ok = await copyText(l); flash(b, ok, 'Kopiuj'); if (ok) row.classList.add('done'); };
+        row.append(label, b); list.appendChild(row);
+      });
+      if (n > LIST_SHOW){
+        const more = document.createElement('div'); more.className = 'part note';
+        more.textContent = '…i jeszcze ' + fmtN(n - LIST_SHOW) + ' części. Użyj „Kopiuj wszystkie” albo „Zapisz listę”.';
+        list.appendChild(more);
+      }
     }
   }
-  function clearOut(){ job++; $('out').hidden = true; currentLink = ''; }
+  function clearOut(){ job++; $('out').hidden = true; currentLinks = []; lastEncoded = null; }
+  $('partSize').addEventListener('change', render);
 
   // tekst
   let tTimer;
@@ -241,7 +374,7 @@ input[type=range]{width:140px}
       if (!txt) return clearOut();
       const data = enc.encode(txt);
       publish({ k: 'text', n: $('tName').value.trim() || 'notatka.txt', t: 'text/plain' }, data, data.length);
-    }, 200);
+    }, 250);
   }
   $('tInput').addEventListener('input', onText);
   $('tName').addEventListener('input', onText);
@@ -254,10 +387,19 @@ input[type=range]{width:140px}
   drop.ondragleave = () => drop.classList.remove('over');
   drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); if (e.dataTransfer.files[0]) pickFile(e.dataTransfer.files[0]); };
   $('fInput').onchange = e => { if (e.target.files[0]) pickFile(e.target.files[0]); };
-  ['imgRecode', 'imgQ', 'imgMax'].forEach(id => $(id).addEventListener('input', () => { $('imgQv').textContent = $('imgQ').value; if (picked) processFile(); }));
+  ['imgRecode', 'imgQ', 'imgMax'].forEach(id => $(id).addEventListener('change', () => { if (picked) processFile(); }));
+  $('imgQ').addEventListener('input', () => $('imgQv').textContent = $('imgQ').value);
 
   const RECODABLE = /^image\/(png|jpeg|webp|bmp|gif)$/;
   function pickFile(f){
+    if (f.size > MAX_INPUT){
+      picked = null; clearOut();
+      $('fPicked').innerHTML = '';
+      const s = document.createElement('span'); s.className = 'bad';
+      s.textContent = f.name + ' ma ' + fmtB(f.size) + '. Limit to 30 MB.';
+      $('fPicked').appendChild(s);
+      return;
+    }
     picked = f;
     $('fPicked').textContent = f.name + ' · ' + fmtB(f.size);
     $('imgOpts').hidden = !RECODABLE.test(f.type);
@@ -296,39 +438,154 @@ input[type=range]{width:140px}
     if (b.dataset.tab === 'text') onText(); else if (picked) processFile();
   });
 
-  $('copy').onclick = async () => {
-    let ok = false;
-    try { await navigator.clipboard.writeText(currentLink); ok = true; } catch {}
-    if (!ok){
-      // zapas dla przeglądarek bez Clipboard API
-      const t = document.createElement('textarea'); t.value = currentLink; t.style.position = 'fixed'; t.style.opacity = '0';
-      document.body.appendChild(t); t.select();
-      try { ok = document.execCommand('copy'); } catch {}
-      t.remove();
-    }
-    $('copy').textContent = ok ? 'Skopiowano ✓' : 'Zaznacz link i skopiuj ręcznie';
-    setTimeout(() => $('copy').textContent = 'Kopiuj link', 1500);
+  $('copy').onclick = async () => flash($('copy'), await copyText(currentLinks[0]), 'Kopiuj link');
+  $('open').onclick = () => window.open(currentLinks[0], '_blank', 'noopener');
+  $('copyAll').onclick = async () => flash($('copyAll'), await copyText(currentLinks.join('\n')), 'Kopiuj wszystkie linki');
+  $('saveAll').onclick = () => {
+    const base = (lastEncoded && lastEncoded.name || 'plik').replace(/[^\w.-]+/g, '_');
+    saveText(currentLinks.join('\n') + '\n', base + '.linki.txt');
   };
-  $('open').onclick = () => window.open(currentLink, '_blank', 'noopener');
+
+  // ---------- ZBIERANIE CZĘŚCI ----------
+  // Części trzymamy w pamięci, a dodatkowo w localStorage, żeby można było otwierać linki po kolei w kolejnych kartach.
+  const sets = {}; // id -> { n, chunks: [] }
+  let activeId = null;
+  // Każda część to osobny klucz (bp:<id>:<nr>), a bp:<id> trzyma liczbę części.
+  // Pamięć przeglądarki ma około 5 MB, więc po pierwszym błędzie zapisu przestajemy zapisywać.
+  const LS = 'bp:';
+  let lsOn = true;
+  function lsTry(fn){ if (!lsOn) return null; try { return fn(localStorage); } catch { lsOn = false; return null; } }
+  function lsLoad(id, n){
+    const chunks = [];
+    lsTry(ls => {
+      if (+ls.getItem(LS + id) !== n) return;
+      for (let i = 0; i < n; i++){ const c = ls.getItem(LS + id + ':' + i); if (c) chunks[i] = c; }
+    });
+    return chunks;
+  }
+  function lsDel(id){
+    try {
+      const keys = [];
+      for (let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if (k === LS + id || k.startsWith(LS + id + ':')) keys.push(k); }
+      keys.forEach(k => localStorage.removeItem(k));
+    } catch {}
+  }
+
+  function addPart(p){
+    let s = sets[p.id];
+    if (!s){
+      s = sets[p.id] = { n: p.n, chunks: lsLoad(p.id, p.n) };
+      lsTry(ls => ls.setItem(LS + p.id, String(p.n)));
+    }
+    if (s.n !== p.n) return false;
+    if (s.chunks[p.i - 1] !== p.data){
+      s.chunks[p.i - 1] = p.data;
+      lsTry(ls => ls.setItem(LS + p.id + ':' + (p.i - 1), p.data));
+    }
+    activeId = p.id;
+    return true;
+  }
+  function haveCount(s){ let c = 0; for (let i = 0; i < s.n; i++) if (s.chunks[i]) c++; return c; }
+
+  async function showCollector(){
+    const s = sets[activeId];
+    if (!s) return;
+    const have = haveCount(s);
+    if (have === s.n){
+      const payload = s.chunks.join('');
+      if (fnv(payload) !== activeId){
+        $('cErr').hidden = false;
+        $('cErr').textContent = 'Części się nie zgadzają albo któraś jest uszkodzona. Kliknij „Zacznij od nowa” i wklej linki jeszcze raz.';
+      } else {
+        lsDel(activeId);
+        $('collector').hidden = true;
+        await showPayload(payload, s.n);
+        return;
+      }
+    }
+    $('viewer').hidden = true; $('creator').hidden = true; $('collector').hidden = false;
+    $('cTitle').textContent = 'Plik podzielony na ' + fmtN(s.n) + ' części';
+    $('cBar').style.width = (have / s.n * 100) + '%';
+    const missing = [];
+    for (let i = 0; i < s.n; i++) if (!s.chunks[i]) missing.push(i + 1);
+    $('cInfo').textContent = 'Masz ' + fmtN(have) + ' z ' + fmtN(s.n) + '. ' + (missing.length ? 'Brakuje części: ' + (missing.length > 40 ? missing.slice(0, 40).join(', ') + '…' : missing.join(', ')) + '.' : '');
+    const chips = $('cChips'); chips.textContent = '';
+    if (s.n <= 200) for (let i = 0; i < s.n; i++){
+      const c = document.createElement('span'); c.className = 'chip' + (s.chunks[i] ? ' have' : ''); c.textContent = i + 1; chips.appendChild(c);
+    }
+  }
+  $('cAdd').onclick = () => {
+    const res = ingest($('cPaste').value);
+    $('cPaste').value = '';
+    const err = $('cErr');
+    err.hidden = !res.error; err.textContent = res.error || '';
+    if (res.single) location.hash = res.single;
+    else showCollector();
+  };
+  $('cClear').onclick = () => {
+    if (activeId){ lsDel(activeId); delete sets[activeId]; }
+    activeId = null; $('cErr').hidden = true;
+    history.pushState(null, '', baseUrl()); route();
+  };
+
+  // Rozpoznaje w wklejonym tekście pojedynczy link albo części.
+  function ingest(text){
+    text = text || '';
+    const hashes = (text.match(/#/g) || []).length;
+    let tokens;
+    if (hashes <= 1){
+      // jeden link: usuwamy spacje i entery, które mógł dodać komunikator
+      tokens = [text.replace(/\s+/g, '')];
+    } else {
+      tokens = [];
+      text.split(/\s+/).forEach(t => t.split(/(?=https?:)/).forEach(x => x && tokens.push(x)));
+    }
+    let single = null, added = 0, bad = 0;
+    for (const t of tokens){
+      const code = t.includes('#') ? t.slice(t.indexOf('#') + 1) : t;
+      if (!code || code.length < 10) continue;
+      if (code[0] === 'P'){
+        const p = parsePart(code);
+        if (p && addPart(p)) added++; else bad++;
+      } else if (/^[0-9][A-Za-z0-9_-]+$/.test(code)){
+        single = code;
+      } else bad++;
+    }
+    if (single && !added) return { single };
+    if (added) return { added, error: bad ? 'Część wklejonego tekstu nie wyglądała na linki z Białej Przestrzeni i została pominięta.' : '' };
+    return { error: text.trim() ? 'To nie wygląda na link z Białej Przestrzeni. Upewnij się, że skopiowałeś go w całości.' : 'Najpierw wklej link.' };
+  }
+
+  function openPasted(){
+    const res = ingest($('pasteLink').value);
+    const err = $('pasteErr');
+    if (res.single){ err.hidden = true; $('pasteLink').value = ''; location.hash = res.single; return; }
+    if (res.added){ err.hidden = true; $('pasteLink').value = ''; showCollector(); return; }
+    err.hidden = false; err.textContent = res.error;
+  }
+  $('pasteOpen').onclick = openPasted;
+  $('pasteLink').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); openPasted(); } });
+  $('pasteLink').addEventListener('paste', () => setTimeout(openPasted, 0));
 
   // ---------- ODCZYT ----------
   const SAFE_IMG = /^image\/(png|jpeg|webp|gif|bmp|avif)$/;
-  async function showViewer(){
-    const hash = location.hash.slice(1);
-    if (!hash){ $('viewer').hidden = true; $('creator').hidden = false; return; }
-    $('viewer').hidden = false; $('creator').hidden = true;
+  async function showPayload(payload, nParts){
+    $('viewer').hidden = false; $('creator').hidden = true; $('collector').hidden = true;
     const body = $('vBody'); body.textContent = '';
     try {
-      const { meta, data } = await decodeHash(hash);
+      const { meta, data } = await decodePayload(payload);
       $('vName').textContent = meta.n || 'plik';
-      $('vInfo').textContent = fmtB(data.length) + ' · zapisany w linku (' + hash.length.toLocaleString('pl') + ' zn.)';
+      $('vInfo').textContent = fmtB(data.length) + ' · ' + (nParts > 1 ? 'złożony z ' + fmtN(nParts) + ' linków' : 'zapisany w linku (' + fmtN(payload.length) + ' zn.)');
       const blob = new Blob([data], { type: meta.t || 'application/octet-stream' });
       const url = URL.createObjectURL(blob);
       $('vDownload').onclick = () => { const a = document.createElement('a'); a.href = url; a.download = meta.n || 'plik'; a.click(); };
       $('vEdit').hidden = meta.k !== 'text';
       if (meta.k === 'text' || /^text\//.test(meta.t || '')){
-        const pre = document.createElement('pre'); pre.textContent = dec.decode(data); body.appendChild(pre);
-        $('vEdit').onclick = () => { $('tInput').value = pre.textContent; $('tName').value = meta.n || ''; history.pushState(null, '', baseUrl()); showViewer(); onText(); };
+        const pre = document.createElement('pre');
+        const txt = dec.decode(data);
+        pre.textContent = txt.length > 2000000 ? txt.slice(0, 2000000) + '\n… (podgląd skrócony, pobierz plik, żeby zobaczyć całość)' : txt;
+        body.appendChild(pre);
+        $('vEdit').onclick = () => { $('tInput').value = txt; $('tName').value = meta.n || ''; history.pushState(null, '', baseUrl()); route(); onText(); };
       } else if (SAFE_IMG.test(meta.t)){
         const img = document.createElement('img'); img.src = url; img.alt = meta.n || ''; body.appendChild(img);
       } else {
@@ -341,28 +598,23 @@ input[type=range]{width:140px}
       $('vDownload').onclick = null;
     }
   }
-  // wklejanie linku bez paska adresu
-  function openPasted(){
-    const raw = $('pasteLink').value.replace(/\s+/g, '');
-    const err = $('pasteErr');
-    const code = raw.includes('#') ? raw.slice(raw.indexOf('#') + 1) : raw;
-    if (!/^[0-9][A-Za-z0-9_-]+$/.test(code)){
-      err.hidden = false;
-      err.textContent = raw ? 'To nie wygląda na link z Białej Przestrzeni. Upewnij się, że skopiowałeś go w całości.' : 'Najpierw wklej link.';
-      return;
-    }
-    err.hidden = true;
-    $('pasteLink').value = '';
-    location.hash = code;
-  }
-  $('pasteOpen').onclick = openPasted;
-  $('pasteLink').addEventListener('keydown', e => { if (e.key === 'Enter') openPasted(); });
-  $('pasteLink').addEventListener('paste', () => setTimeout(openPasted, 0));
 
-  $('vNew').onclick = () => { history.pushState(null, '', baseUrl()); showViewer(); };
-  window.addEventListener('hashchange', showViewer);
-  window.addEventListener('popstate', showViewer);
-  showViewer();
+  async function route(){
+    const hash = location.hash.slice(1);
+    if (!hash){
+      $('viewer').hidden = true; $('collector').hidden = true; $('creator').hidden = false; return;
+    }
+    if (hash[0] === 'P'){
+      const p = parsePart(hash);
+      if (p && addPart(p)) return showCollector();
+      return showPayload('X', 1); // pokaże komunikat o uszkodzonym linku
+    }
+    showPayload(hash, 1);
+  }
+  $('vNew').onclick = () => { history.pushState(null, '', baseUrl()); route(); };
+  window.addEventListener('hashchange', route);
+  window.addEventListener('popstate', route);
+  route();
 })();
 </script>
 </body>
