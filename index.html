@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Biała Przestrzeń</title>
+<style>
+:root{
+  --bg:#fafaf8; --card:#ffffff; --ink:#1b1b1f; --muted:#6b6b75; --line:#e4e4e0;
+  --accent:#3d5afe; --accent-ink:#fff; --ok:#1b8a4b; --warn:#b26a00; --bad:#c62828;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#111114; --card:#1a1a1f; --ink:#ececf1; --muted:#9a9aa6; --line:#2c2c34;
+    --accent:#8c9eff; --accent-ink:#111; --ok:#5fd38d; --warn:#ffb74d; --bad:#ef7070;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#111114; --card:#1a1a1f; --ink:#ececf1; --muted:#9a9aa6; --line:#2c2c34;
+  --accent:#8c9eff; --accent-ink:#111; --ok:#5fd38d; --warn:#ffb74d; --bad:#ef7070;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:32px 16px 64px}
+h1{font-size:28px;margin:0 0 4px;letter-spacing:-.02em}
+.sub{color:var(--muted);margin:0 0 24px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+.tabs{display:flex;gap:6px;margin-bottom:14px}
+.tab{border:1px solid var(--line);background:transparent;color:var(--ink);padding:7px 14px;border-radius:999px;cursor:pointer;font:inherit}
+.tab[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+textarea{width:100%;min-height:200px;resize:vertical;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:12px;font:14px/1.5 ui-monospace,Consolas,monospace}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:36px 16px;text-align:center;color:var(--muted);cursor:pointer;transition:.15s}
+.drop.over{border-color:var(--accent);color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{background:var(--accent);color:var(--accent-ink);border:0;border-radius:10px;padding:9px 16px;font:inherit;font-weight:600;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.45;cursor:default}
+.link{width:100%;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;font:12px/1.4 ui-monospace,Consolas,monospace;word-break:break-all;max-height:110px;overflow:auto}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}
+.stat{border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.stat b{display:block;font-size:17px}
+.stat span{color:var(--muted);font-size:12px}
+.note{font-size:13px;color:var(--muted)}
+.ok{color:var(--ok)} .warn{color:var(--warn)} .bad{color:var(--bad)}
+label.opt{display:flex;gap:8px;align-items:center;font-size:14px}
+input[type=range]{width:140px}
+.viewer img{max-width:100%;border-radius:10px;border:1px solid var(--line)}
+.viewer pre{white-space:pre-wrap;word-break:break-word;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;font:14px/1.5 ui-monospace,Consolas,monospace;max-height:60vh;overflow:auto}
+[hidden]{display:none!important}
+.how{font-size:13px;color:var(--muted)}
+.how li{margin:4px 0}
+</style>
+</head>
+<body>
+<main>
+  <h1>Biała Przestrzeń</h1>
+  <p class="sub">Pliki, które nie należą do żadnego serwera. Cała zawartość żyje w samym linku.</p>
+
+  <!-- TRYB ODCZYTU -->
+  <section id="viewer" class="card viewer" hidden>
+    <div class="row" style="justify-content:space-between;margin-bottom:10px">
+      <strong id="vName"></strong>
+      <span class="note" id="vInfo"></span>
+    </div>
+    <div id="vBody"></div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn" id="vDownload">Pobierz plik</button>
+      <button class="btn ghost" id="vEdit" hidden>Edytuj jako nowy</button>
+      <button class="btn ghost" id="vNew">Utwórz własny</button>
+    </div>
+  </section>
+
+  <!-- TRYB TWORZENIA -->
+  <section id="creator">
+    <div class="card">
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" aria-selected="true" data-tab="text">Tekst / kod</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="file">Plik</button>
+      </div>
+
+      <div id="tabText">
+        <input id="tName" class="link" style="max-height:none;margin-bottom:8px;font-size:14px" placeholder="nazwa (opcjonalnie), np. notatka.txt">
+        <textarea id="tInput" placeholder="Wpisz albo wklej tekst. Link aktualizuje się na żywo."></textarea>
+      </div>
+
+      <div id="tabFile" hidden>
+        <div class="drop" id="drop">Upuść plik tutaj albo <u>kliknij, żeby wybrać</u><br><span class="note" id="fPicked"></span></div>
+        <input type="file" id="fInput" hidden>
+        <div class="row" id="imgOpts" style="margin-top:12px" hidden>
+          <label class="opt"><input type="checkbox" id="imgRecode" checked> Przekoduj obraz do WebP</label>
+          <label class="opt">jakość <input type="range" id="imgQ" min="10" max="95" value="70"> <span id="imgQv">70</span></label>
+          <label class="opt">maks. bok <select id="imgMax"><option>480</option><option selected>800</option><option>1200</option><option value="0">oryginał</option></select></label>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="out" hidden>
+      <div class="stats">
+        <div class="stat"><b id="sOrig">–</b><span>oryginał</span></div>
+        <div class="stat"><b id="sComp">–</b><span>po kompresji</span></div>
+        <div class="stat"><b id="sLink">–</b><span>długość linku</span></div>
+        <div class="stat"><b id="sRatio">–</b><span>stopień kompresji</span></div>
+      </div>
+      <div class="link" id="link"></div>
+      <p class="note" id="status"></p>
+      <div class="row">
+        <button class="btn" id="copy">Kopiuj link</button>
+        <button class="btn ghost" id="open">Otwórz link</button>
+      </div>
+    </div>
+
+    <details class="card how">
+      <summary><strong>Jak to działa</strong></summary>
+      <ol>
+        <li>Plik jest pakowany razem z nazwą i typem, a potem kompresowany. Aplikacja próbuje kilku metod (deflate, gzip, Brotli, jeśli przeglądarka go ma) i bierze najmniejszy wynik.</li>
+        <li>Wynik zamienia się w tekst (base64url) i trafia do adresu za znakiem <code>#</code>.</li>
+        <li>Przeglądarka <em>nigdy</em> nie wysyła części za <code>#</code> do serwera. Strona to tylko pusty czytnik, a plik istnieje wyłącznie w linku.</li>
+        <li>Obrazy można dodatkowo przekodować do WebP z niższą jakością, co zwykle zmniejsza je wielokrotnie.</li>
+        <li>Limit: do około 2 MB linku w Chrome/Edge. Komunikatory często przycinają długie linki, więc najlepiej sprawdza się to dla tekstu, kodu i małych obrazków.</li>
+      </ol>
+    </details>
+  </section>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const enc = new TextEncoder(), dec = new TextDecoder();
+  const LINK_WARN = 32000, LINK_MAX = 2000000;
+
+  // ---------- kompresja ----------
+  // Kod metody (pierwszy znak w #): 0 = brak, 1 = deflate-raw, 2 = gzip, 3 = brotli
+  const METHODS = [
+    { code: '1', fmt: 'deflate-raw' },
+    { code: '2', fmt: 'gzip' },
+    { code: '3', fmt: 'brotli' },
+  ];
+  function supported(fmt){ try { new CompressionStream(fmt); return true; } catch { return false; } }
+  function supportedD(fmt){ try { new DecompressionStream(fmt); return true; } catch { return false; } }
+  async function pipe(u8, stream){
+    return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(stream)).arrayBuffer());
+  }
+  async function compressBest(u8){
+    let best = { code: '0', data: u8 };
+    for (const m of METHODS){
+      if (!supported(m.fmt)) continue;
+      const d = await pipe(u8, new CompressionStream(m.fmt));
+      if (d.length < best.data.length) best = { code: m.code, data: d };
+    }
+    return best;
+  }
+  async function decompress(code, u8){
+    if (code === '0') return u8;
+    const m = METHODS.find(x => x.code === code);
+    if (!m) throw new Error('Nieznana metoda kompresji: ' + code);
+    if (!supportedD(m.fmt)) throw new Error('Ta przeglądarka nie obsługuje formatu ' + m.fmt + '. Spróbuj w Chrome lub Edge.');
+    return pipe(u8, new DecompressionStream(m.fmt));
+  }
+
+  // ---------- base64url ----------
+  function toB64u(u8){
+    let s = '';
+    for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+    return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function fromB64u(s){
+    s = s.replace(/-/g, '+').replace(/_/g, '/');
+    while (s.length % 4) s += '=';
+    const bin = atob(s), u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    return u8;
+  }
+
+  // ---------- pakowanie: [2B długość meta][meta JSON][dane] ----------
+  function pack(meta, data){
+    const m = enc.encode(JSON.stringify(meta));
+    const out = new Uint8Array(2 + m.length + data.length);
+    out[0] = m.length >> 8; out[1] = m.length & 255;
+    out.set(m, 2); out.set(data, 2 + m.length);
+    return out;
+  }
+  function unpack(u8){
+    const len = (u8[0] << 8) | u8[1];
+    return { meta: JSON.parse(dec.decode(u8.subarray(2, 2 + len))), data: u8.subarray(2 + len) };
+  }
+
+  async function encodeToHash(meta, data){
+    const raw = pack(meta, data);
+    const best = await compressBest(raw);
+    return { hash: best.code + toB64u(best.data), raw: raw.length, comp: best.data.length, code: best.code };
+  }
+  async function decodeHash(hash){
+    const code = hash[0];
+    const u8 = await decompress(code, fromB64u(hash.slice(1)));
+    return unpack(u8);
+  }
+
+  const fmtB = n => n < 1024 ? n + ' B' : n < 1048576 ? (n/1024).toFixed(1) + ' KB' : (n/1048576).toFixed(2) + ' MB';
+  const baseUrl = () => location.href.split('#')[0];
+  const METHOD_NAME = { '0': 'bez kompresji', '1': 'deflate', '2': 'gzip', '3': 'Brotli' };
+
+  // ---------- TWORZENIE ----------
+  let currentLink = '', job = 0;
+  async function publish(meta, data, origSize){
+    const my = ++job;
+    const r = await encodeToHash(meta, data);
+    if (my !== job) return;
+    currentLink = baseUrl() + '#' + r.hash;
+    $('out').hidden = false;
+    $('sOrig').textContent = fmtB(origSize);
+    $('sComp').textContent = fmtB(r.comp);
+    $('sLink').textContent = currentLink.length.toLocaleString('pl') + ' zn.';
+    $('sRatio').textContent = origSize ? Math.round((1 - r.comp / origSize) * 100) + '%' : '–';
+    $('link').textContent = currentLink.length > LINK_MAX ? '(link za długi do wyświetlenia)' : currentLink;
+    const st = $('status');
+    if (currentLink.length > LINK_MAX){
+      st.className = 'note bad'; st.textContent = 'Link jest za długi (ponad 2 mln znaków), przeglądarka go nie otworzy. Zmniejsz plik albo jakość obrazu.';
+      $('copy').disabled = $('open').disabled = true;
+    } else {
+      $('copy').disabled = $('open').disabled = false;
+      if (currentLink.length > LINK_WARN){ st.className = 'note warn'; st.textContent = 'Metoda: ' + METHOD_NAME[r.code] + '. Link działa w przeglądarce, ale komunikatory (Discord, Messenger) mogą go przyciąć.'; }
+      else { st.className = 'note ok'; st.textContent = 'Metoda: ' + METHOD_NAME[r.code] + '. Link gotowy, żaden serwer go nie przechowuje.'; }
+    }
+  }
+  function clearOut(){ job++; $('out').hidden = true; currentLink = ''; }
+
+  // tekst
+  let tTimer;
+  function onText(){
+    clearTimeout(tTimer);
+    tTimer = setTimeout(() => {
+      const txt = $('tInput').value;
+      if (!txt) return clearOut();
+      const data = enc.encode(txt);
+      publish({ k: 'text', n: $('tName').value.trim() || 'notatka.txt', t: 'text/plain' }, data, data.length);
+    }, 200);
+  }
+  $('tInput').addEventListener('input', onText);
+  $('tName').addEventListener('input', onText);
+
+  // plik
+  let picked = null;
+  const drop = $('drop');
+  drop.onclick = () => $('fInput').click();
+  drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+  drop.ondragleave = () => drop.classList.remove('over');
+  drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); if (e.dataTransfer.files[0]) pickFile(e.dataTransfer.files[0]); };
+  $('fInput').onchange = e => { if (e.target.files[0]) pickFile(e.target.files[0]); };
+  ['imgRecode', 'imgQ', 'imgMax'].forEach(id => $(id).addEventListener('input', () => { $('imgQv').textContent = $('imgQ').value; if (picked) processFile(); }));
+
+  const RECODABLE = /^image\/(png|jpeg|webp|bmp|gif)$/;
+  function pickFile(f){
+    picked = f;
+    $('fPicked').textContent = f.name + ' · ' + fmtB(f.size);
+    $('imgOpts').hidden = !RECODABLE.test(f.type);
+    processFile();
+  }
+  async function recodeImage(file, q, maxSide){
+    const bmp = await createImageBitmap(file);
+    let w = bmp.width, h = bmp.height;
+    if (maxSide && Math.max(w, h) > maxSide){ const s = maxSide / Math.max(w, h); w = Math.round(w * s); h = Math.round(h * s); }
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    c.getContext('2d').drawImage(bmp, 0, 0, w, h);
+    const blob = await new Promise(r => c.toBlob(r, 'image/webp', q / 100));
+    return blob;
+  }
+  async function processFile(){
+    const f = picked;
+    let blob = f, name = f.name, type = f.type || 'application/octet-stream';
+    if (RECODABLE.test(f.type) && $('imgRecode').checked){
+      try {
+        const b = await recodeImage(f, +$('imgQ').value, +$('imgMax').value);
+        if (b && b.size < f.size){ blob = b; type = 'image/webp'; name = f.name.replace(/\.[^.]+$/, '') + '.webp'; }
+      } catch {}
+    }
+    const data = new Uint8Array(await blob.arrayBuffer());
+    publish({ k: 'file', n: name, t: type }, data, f.size);
+  }
+
+  // zakładki
+  document.querySelectorAll('.tab').forEach(b => b.onclick = () => {
+    document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-selected', x === b));
+    $('tabText').hidden = b.dataset.tab !== 'text';
+    $('tabFile').hidden = b.dataset.tab !== 'file';
+    clearOut();
+    if (b.dataset.tab === 'text') onText(); else if (picked) processFile();
+  });
+
+  $('copy').onclick = async () => {
+    try { await navigator.clipboard.writeText(currentLink); $('copy').textContent = 'Skopiowano ✓'; }
+    catch { $('copy').textContent = 'Nie udało się skopiować'; }
+    setTimeout(() => $('copy').textContent = 'Kopiuj link', 1500);
+  };
+  $('open').onclick = () => window.open(currentLink, '_blank', 'noopener');
+
+  // ---------- ODCZYT ----------
+  const SAFE_IMG = /^image\/(png|jpeg|webp|gif|bmp|avif)$/;
+  async function showViewer(){
+    const hash = location.hash.slice(1);
+    if (!hash){ $('viewer').hidden = true; $('creator').hidden = false; return; }
+    $('viewer').hidden = false; $('creator').hidden = true;
+    const body = $('vBody'); body.textContent = '';
+    try {
+      const { meta, data } = await decodeHash(hash);
+      $('vName').textContent = meta.n || 'plik';
+      $('vInfo').textContent = fmtB(data.length) + ' · zapisany w linku (' + hash.length.toLocaleString('pl') + ' zn.)';
+      const blob = new Blob([data], { type: meta.t || 'application/octet-stream' });
+      const url = URL.createObjectURL(blob);
+      $('vDownload').onclick = () => { const a = document.createElement('a'); a.href = url; a.download = meta.n || 'plik'; a.click(); };
+      $('vEdit').hidden = meta.k !== 'text';
+      if (meta.k === 'text' || /^text\//.test(meta.t || '')){
+        const pre = document.createElement('pre'); pre.textContent = dec.decode(data); body.appendChild(pre);
+        $('vEdit').onclick = () => { $('tInput').value = pre.textContent; $('tName').value = meta.n || ''; history.pushState(null, '', baseUrl()); showViewer(); onText(); };
+      } else if (SAFE_IMG.test(meta.t)){
+        const img = document.createElement('img'); img.src = url; img.alt = meta.n || ''; body.appendChild(img);
+      } else {
+        const p = document.createElement('p'); p.className = 'note'; p.textContent = 'Typ pliku: ' + (meta.t || 'nieznany') + '. Kliknij „Pobierz plik”, żeby go zapisać.'; body.appendChild(p);
+      }
+    } catch (e){
+      $('vName').textContent = 'Nie udało się odczytać linku';
+      $('vInfo').textContent = '';
+      const p = document.createElement('p'); p.className = 'bad'; p.textContent = 'Link jest uszkodzony albo przycięty. ' + (e.message || ''); body.appendChild(p);
+      $('vDownload').onclick = null;
+    }
+  }
+  $('vNew').onclick = () => { history.pushState(null, '', baseUrl()); showViewer(); };
+  window.addEventListener('hashchange', showViewer);
+  window.addEventListener('popstate', showViewer);
+  showViewer();
+})();
+</script>
+</body>
+</html>
